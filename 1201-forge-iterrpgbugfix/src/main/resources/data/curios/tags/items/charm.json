@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "iter_rpg:calibrated_lens",
+    "iter_rpg:arcane_bouquete",
+    "iter_rpg:ancient_knowledge",
+    "iter_rpg:blessed_apple"
+  ],
+  "remove": [
+    "minecraft:air"
+  ]
+}

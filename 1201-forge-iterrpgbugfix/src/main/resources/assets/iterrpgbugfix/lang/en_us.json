@@ -1,0 +1,17 @@
+{
+  "pack.iterrpgbugfix.client_overrides": "Iter RPG Bug Fixes Client Overrides",
+  "iterrpgbugfix.title": "Iter RPG Bug Fixes",
+  "iterrpgbugfix.config.core_and_stability": "Core & Stability Fixes",
+  "iterrpgbugfix.config.world_blocks_and_entities": "World, Blocks & Entities Fixes",
+  "iterrpgbugfix.config.gameplay_and_polish": "Gameplay & Polish Fixes",
+  "iterrpgbugfix.config.client": "Client Rendering & UI Optimizations",
+  "iterrpgbugfix.container.arcanist_table": "Arcanist's Table",
+  "iterrpgbugfix.container.elemental_controller": "Elemental Controller",
+  "iterrpgbugfix.container.gnawer": "Gnawer",
+  "iterrpgbugfix.container.grim_locker": "Grim Locker",
+  "iterrpgbugfix.container.nether_chest": "Nether Chest",
+  "iterrpgbugfix.container.offering_altar": "Offering Altar",
+  "iterrpgbugfix.container.void_maw": "Void Maw",
+  "iterrpgbugfix.container.trading_screen": "Dwarven Trading",
+  "iterrpgbugfix.message.damage_test": "Damage: %s"
+}

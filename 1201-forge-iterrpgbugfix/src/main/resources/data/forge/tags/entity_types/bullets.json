@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "iter_rpg:flint_bullet",
+    "iter_rpg:iron_bullet",
+    "iter_rpg:diamond_bullet",
+    "iter_rpg:dwarven_bullet",
+    "iter_rpg:magmanum_bullet",
+    "iter_rpg:seed_bullet"
+  ]
+}

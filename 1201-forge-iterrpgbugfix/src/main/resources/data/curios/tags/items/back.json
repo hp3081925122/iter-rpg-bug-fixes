@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "iter_rpg:festering_wings"
+  ],
+  "remove": [
+    "minecraft:air"
+  ]
+}

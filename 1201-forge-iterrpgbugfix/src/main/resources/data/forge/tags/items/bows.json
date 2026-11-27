@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#forge:tools/bows",
+      "required": false
+    },
+    "minecraft:bow",
+    "iter_rpg:driftbow",
+    "iter_rpg:firestarter",
+    "iter_rpg:bloodbranch",
+    "iter_rpg:recurve_bow",
+    "iter_rpg:sacred_bow"
+  ]
+}

@@ -1,0 +1,65 @@
+**Iter RPG Bug Fixes** is a comprehensive bug-fix, stability, compatibility, and performance patch mod for **Iter RPG (`0.7.9a` / `mods.toml 0.7.9`)**.
+
+Every fix is derived from a 100% class-by-class audit of all **1,465** classes, **835** datapack JSONs, **85** structure NBTs, and **960** client assets in Iter RPG, combined with cross-platform community feedback verification — preserving original gameplay and visual aesthetics while providing granular module toggles in `iterrpgbugfix-common.toml` and `iterrpgbugfix-client.toml`.
+
+## Key Fixes & Optimizations
+
+### Core Stability, Thread Safety & Dedicated Server Crashes
+- **Dedicated Server Crash Isolation**: Fixes unconditional client-class imports and missing `Dist.CLIENT` guards in `IterRpgModCuriosRenderers`, `ClientListener`, `ItemAnimationFactory`, `ElementalControllerGuiMenu` / `ControllerInitiateProcedure`, 4 portable container `ItemTossEvent` handlers, `IterRpgModVariables`, and **44** procedures (`checkGamemode`, `displayItemActivation`, etc.) that caused `NoClassDefFoundError` on dedicated servers.
+- **WorkQueue & Startup Concurrency**: Hardens `IterRpgMod.workQueue` (clamps `tick <= 0` to prevent permanent leaks, isolates per-task exceptions, uses $O(N)$ iteration, clears on server stop) and synchronizes parallel startup registrations (`ComposterBlock.COMPOSTABLES`, `CuriosRendererRegistry`, `GameRules`, and network message IDs).
+- **Network Variables & Packet Storms**: Eliminates 120–220+ packets/sec `PlayerVariables` sync storms in `PlayerMana`, `PlayerItemRegen`, `RuneLure`, `MobTradeTick`, `CoinPouchTick`, `Coin*Bulk`, and `WorldLoadConditionCheck` (also stops client config from overwriting server `MapVariables`); fixes `PlayerEvent.Clone` calling `revive()`, FakePlayer null-channel crashes, null NBT casts, client login race NPEs, and 32 missing advancement null checks (`getOrStartProgress`).
+- **Safe Cross-Dimension Recall**: Replaces broken manual `ClientboundGameEventPacket.WIN_GAME` dimension transfers in `RecallCast` with proper `getRespawnDimension()` + `Player.findRespawnPositionAndUseSpawnBlock` logic (fixes lost Nether respawn anchors, suffocation, and client origin blinks).
+
+### Anti-Dupe, Containers, Portable Bags & Packet Security
+- **0-Cost Duplication & Remote Exploits Fixed**: Moves Dwarf Trading (`TradingScreenMenu`) and Coin Pouch (`CoinPouchGuiMenu`) coin/stock deductions into atomic server-side transactions (fixes client-only `Slot#onTake` packet-drop duping and `quickMoveStack` 0-coin Shift-click stealing, plus off-by-one `>` price checks); locks down `MobPlacerGUIButtonMessage` with OP + Creative + open-menu + held-item validation so survival players cannot remotely spawn dungeons or bosses; hardens all 9 C2S button/slot packets and enforces real `stillValid` reach checks across all 13 container menus.
+- **Nether Bundle & Portable Containers**: Fixes `NetherBundle` NBT wiping/duplication on stack merge, eliminates 13,824-iteration full-chest lag spikes, supports cross-dimension linking properly, fixes `useOn` blocking right-click opening against blocks, fixes missing `"Inventory"` key `readShareTag` NPEs on anvil rename/enchant across all 4 portable bags, moves `ItemTossEvent` container closing to the server, locks held slots, and blocks container nesting.
+
+### Blocks, Map Visibility, Modular Tools & Worldgen
+- **Map Colors & Modular Tool Compatibility**: Assigns appropriate `MapColor` values to all **112** visible blocks that defaulted to `MapColor.NONE` (restoring visibility on vanilla maps and minimap mods); removes hardcoded `instanceof PickaxeItem/TieredItem/AxeItem` checks from **85** blocks and `SacredLogStripe`, and supplies missing `mineable/*` and `needs_*_tool` tags so modular and modded tools work natively.
+- **Block Tick Storms & BlockEntities**: Eliminates idle/cooldown `sendBlockUpdated(..., 3)` chunk-remesh storms across 12 scheduled-tick blocks (`Grim Locker`, `Spire/Grand Spire Spawner`, `Grimace Trap`, `Goblin Spawner`, `Barrier Projector`, `Drill`, `Gunpowder Barrel`, `Runic Grimstone`, `Cruncher`, `Grim Soultrap`, `Pebble Launcher`), throttles 6 particle-only server-tick blocks, fixes `Cruncher` inverted `bitetimer`, stops `Giant Phantom Chain` dropping items at `y = -128`, fixes `Offering Altar` client-side `setBlock`, and hardens all 23 `RandomizableContainerBlockEntity` implementations.
+- **Dungeon & Structure Generation**: Hardens `StructureFeature` (adds `WorldGenRegion` 3×3 bounding-box clamping, `Mirror.FRONT_BACK`, null checks, and `get()` instead of `getOrCreate()`); fixes `GoblinDungeonSpawn` infinite 60-tick stacked respawning, `GenericDungeonSpawn` Jungle dungeons spawning in Plains and massive `flag=3` stalls, `ArthropodCatacombsGen` L914 `Vec3(y+8,y,z)` coordinate typo and 48 `/fill` command stalls, and `OneperworldDungeonsPlace` swapped X/Z `getHeight` and login chunk-generation freezes.
+
+### Entities, Combat, Rings, Stats, Enchantments & Datapack Fixes
+- **77 Entities, 29 Projectiles & Spawning**: Normalizes all 77 entity tracking ranges (down from 32–128 chunks) and 27 misclassified `MobCategory` entries (stops Peaceful mode from erasing friendly Dwarves and player spells; stops Goblins bypassing the monster cap); fixes `FireballProjectile` discarding its owner in water, `Pebblehead` & `Ghost` blocking `/kill`/void damage, 3 odd-tick charge-goal NPEs, 38 unguarded `EntityType#spawn()` NPEs, all 29 `AbstractArrow` projectiles (`PROJECTILE_ITEM` singleton mutation, `arrowCount` underflow, configurable lifetime cap), `StarWorm` 10× boss drops & 1000+/sec scans, and 6 `forge:any` spawn biome modifiers (including `VoidElemental` 1024³ scans before checking The End).
+- **Combat, Rings, Stats & Enchantments**: Fixes `AmetrineArmorTrigger` and `MagmanumArmorVile` `StackOverflowError` infinite recursion crashes, `SolsticeFail` cancelling all modded `CustomModelData: 1` attacks, non-player Curios ring crashes (`RingCalculateProcedure`) and relog/respawn modifier loss, `StatCalculate` DEX multiplying `multiplier_str` instead of `multiplier_dex`, missing 25-level caps on STR/DEX/WIS, `Rigour` integer-division 0% mana reduction, `ElementalSword`/`ForestVines`/`WaterArmor`/`ElementalController` broken elemental effects, `Starlessness` 50–100% NPE, `Windswirl`/`ZapHoming` division-by-zero `NaN` velocities, `WarpedGoo` broken surface check & 12-chunk sync stall, and 6 custom enchantments missing `canEnchant(ItemStack)` (making Handcannon `Firepower` and wand/bow anvil books obtainable in survival).
+- **Datapack & Loot Integrity**: Fixes all 10 `curios` item tags (`"replace": "false"` string + `"minecraft:air"`), repairs `insatiable` boss 0-loot error (`iter_rpg:pearl`), removes 33 invalid `minecraft:apply_bonus` functions from 13 entity loot tables, adds `looting_enchant` to 22 entity loot tables, fixes `spider_egg` `min > max`, restores uncraftable `earth_hoe`, repairs `spell_domain_elemental` and 10 missing code tags, and guards 6 optional `botanypots`/`cloudstorage` recipes with `forge:mod_loaded`.
+
+### Client Rendering, GeckoLib, HUD & Built-in TOP Resource Pack
+- **Rendering & GeckoLib Optimization**: Caches all 16 per-frame `bakeLayer` allocations across `DwarfRenderer` (8), `GoblinWarriorRenderer` (5), `StarWormSegmentRenderer` (2), and `UnboundSoulRenderer` (1); fixes `EntityAnimationFactory` swallowing server-triggered animations, `ItemAnimationFactory` 4× per-tick unconditional `ItemStack.copy()`, `DwarvenHandcannonItemRenderer` unsafe `(PlayerRenderer)` cast & arm-pose corruption, 4 `GeoEntityModel` null `ENTITY_MODEL_DATA` guards, and 44 per-frame `ResourceLocation` allocations.
+- **HUD, GUIs & TOP Client Override Pack**: Stops `ManaOverlay` from mutating global `ItemStack.EMPTY` NBT and leaking GL blend/depth states, fixes `EtherbarProgress` division-by-zero/negative-width rendering, caches `MobPlacerGUIScreen` entity previews (stops instantiating 16 entities per frame), cleans static `guistate` leaks across all 13 GUIs, and bundles a `Pack.Position.TOP` client override resource pack fixing all 13 broken/missing models & blockstates (`arcane_flower_seeds#stage=3`, `elemental_armor_*`, `giantchain`, `void_maw`, `big_weapon`, `shimmer_1/2`), `dwarf_trade_cook.txt` (`glistering_melon_slice`), and missing language keys.
+
+Source Code: https://github.com/hp3081925122/iter-rpg-bug-fixes
+
+---
+
+**Iter RPG Bug Fixes（Iter RPG 漏洞修复）** 是面向 **Iter RPG（`0.7.9a` / `mods.toml 0.7.9`）** 的专项漏洞修复、兼容性加固与性能优化补丁模组。
+
+全部修复均基于对原模组全部 **1,465** 个顶层类、**835** 份数据包 JSON、**85** 个结构 NBT 与 **960** 份客户端资产的 100% 深度审计及四平台社区反馈逐条真伪核实，在完整保留原模组玩法与视觉表现的前提下修复核心崩溃、刷物、卡顿与兼容缺陷，并可通过 `iterrpgbugfix-common.toml` 与 `iterrpgbugfix-client.toml` 按模块灵活开关。
+
+## 核心修复与优化内容
+
+### 核心稳定性、线程安全与物理专服防崩
+- **专用服务端崩溃彻底隔离**：修复 `IterRpgModCuriosRenderers`、`ClientListener`、`ItemAnimationFactory`、`ElementalControllerGuiMenu` / `ControllerInitiateProcedure`、4 组便携背包 `ItemTossEvent`、`IterRpgModVariables` 及 **44** 个过程类（`checkGamemode`、`displayItemActivation` 等）在公共代码中直接引用客户端类导致物理专用服 `NoClassDefFoundError` 崩服的问题。
+- **延迟队列与启动并发加固**：加固 `IterRpgMod.workQueue`（钳位 `tick <= 0` 防止永久泄漏、单任务异常隔离、$O(N)$ 迭代与停服清空）；将 `ComposterBlock.COMPOSTABLES`、`CuriosRendererRegistry`、`GameRules` 与网络包 ID 注册改为线程安全实现。
+- **网络变量与同步风暴治理**：消除 `PlayerMana`、`PlayerItemRegen`、`RuneLure`、`MobTradeTick`、`CoinPouchTick`、`Coin*Bulk` 与 `WorldLoadConditionCheck` 中高达每秒 120~220+ 包的全量 `PlayerVariables` 同步风暴（同时阻止客户端配置覆写服务端 `MapVariables`）；修复 `PlayerEvent.Clone` 误调 `revive()`、假玩家空连接 NPE、空 NBT 强转、客户端进服竞态 NPE 与 32 处进度空指针（`getOrStartProgress`）。
+- **跨维度回城安全化**：移除 `RecallCast` 中伪造发送 `ClientboundGameEventPacket.WIN_GAME` 的缺陷逻辑，按玩家实际 `getRespawnDimension()` 与 `findRespawnPositionAndUseSpawnBlock` 安全传送（修复丢弃下界重生锚、卡方块窒息与客户端原点闪现）。
+
+### 防刷物漏洞、容器安全与便携背包
+- **堵死 0 成本无限刷物与远程越权**：将矮人交易（`TradingScreenMenu`）与钱币袋（`CoinPouchGuiMenu`）的扣币与扣库存完全收归服务端原子事务（封堵客户端屏蔽 `SlotMessage` 0 成本无限刷物与正常客户端 0 硬币 Shift+左键搬空商店，并修复价格 `>` 边界错误导致钱刚好够买不了的问题）；为 `MobPlacerGUIButtonMessage` 补齐 OP 权限、创造模式、手持物品与容器校验，堵死普通生存玩家远程刷地牢炸服漏洞；加固全部 9 个 C2S 网络包及全部 13 个容器的 `stillValid` 距离与实体校验。
+- **下界包裹与 4 组便携容器修复**：修复 `NetherBundle` 合并物品忽略 NBT 致无限复制/吞附魔、箱满单次 13,824 次深拷贝卡服 DoS、错维触发他维方块与对普通方块右键打不开背包的问题；修复全部 4 组便携背包铁砧改名/附魔后 `readShareTag` 空指针崩端、服务端丢弃自动关容器、锁定手持槽位并禁止容器套娃。
+
+### 方块、地图可见性、模块化工具与世界生成
+- **地图色补齐与原版标准挖掘**：为全部 **112** 个缺失 `MapColor` 的可见方块按材质语义补齐地图色，恢复原版地图与小地图显示；移除 **85** 个方块硬编码 `instanceof PickaxeItem/TieredItem` 与 `SacredLogStripe` 硬编码 `AxeItem`，补齐缺失的 `mineable/*`、`needs_*_tool` 标签与 `ToolActions.AXE_STRIP`，原生兼容匠魂、Tetra 等模块化与模组工具。
+- **方块计划刻风暴与方块实体加固**：治理 12 个闲置/冷却期高频 `sendBlockUpdated(..., 3)` 区块重编译风暴方块（`Grim Locker`、`Spire/Grand Spire Spawner`、`Grimace Trap`、`Goblin Spawner`、`Barrier Projector`、`Drill`、`Gunpowder Barrel`、`Runic Grimstone`、`Cruncher`、`Grim Soultrap`、`Pebble Launcher`），节流 6 个纯粒子服务端调度方块，修复碎石机 `bitetimer` 写反鬼畜、幻影锁链在 `y = -128` 刷掉落、祭坛客户端 `setBlock` 脱节，并全面加固全部 23 个 `RandomizableContainerBlockEntity`。
+- **地牢与结构生成安全化**：按标准修复 `StructureFeature` 四重缺陷（3×3 `WorldGenRegion` 边界裁剪、`Mirror.FRONT_BACK`、判空与 `get()`）；修复哥布林营地 `y+1` 每 60 tick 无限叠刷、通用地牢平原错刷丛林地牢与超大 `flag=3` 同步卡服、节肢地牢 L914 坐标 `Vec3(y+8,y,z)` 笔误与 48 条 `/fill` 卡服，以及首次进服 `OneperworldDungeonsPlace` X/Z 写反与同步加载 12 处 7500 格外区块冻服。
+
+### 生物实体、战斗、饰品、属性、附魔与数据包
+- **77 实体、29 投射物与刷怪治理**：收敛全部 77 个实体的追踪半径（原误填 32~128 区块）并修正 27 处 `MobCategory` 错配（防止和平模式清除友好矮人与玩家自身法术，防止哥布林绕过怪物上限）；修复火球进水误删发射者本体、Pebblehead 与幽灵阻断 `/kill`/虚空伤害、3 处冲锋 Goal 奇数 tick NPE、38 处 `EntityType#spawn()` 块外裸解引用 NPE、全部 29 种 `AbstractArrow` 投射物（静态单例篡改、`arrowCount` 下溢与可配置存活上限）、星虫 10 倍 Boss 掉落与每秒超千次扫描，并收紧 6 个 `forge:any` 刷怪群系修改器（消除虚空元素刷怪前先扫 1024³ 全图排序）。
+- **战斗、饰品、四维属性与附魔修复**：修复紫黄晶甲与岩浆套 `StackOverflowError` 无限递归崩服、`SolsticeFail` 全局误拦所有 `CustomModelData: 1` 模组攻击、非玩家装备 Curios 戒指崩服坏档及重登/重生属性蒸发、四维敏捷错乘力量倍率与 STR/DEX/WIS 缺 25 级上限、`Rigour` 整除致附魔零效果、元素剑/藤蔓/水甲/元素控制器失效、`Starlessness` 50~100% 必现 NPE、旋风/跟踪闪电除零 `NaN` 速度、`WarpedGoo` 主世界/末地传送恒失败与强加载 12 区块冻服，以及 6 个自定义附魔漏覆写 `canEnchant` 导致手炮 `Firepower` 绝版与法杖/特种弓铁砧失效。
+- **数据包与战利品完整性**：修复全部 10 个 Curios 标签非法 `"replace": "false"` 字符串并移除 `"minecraft:air"`；修复 `insatiable` Boss 战利品表引不存在物品致零掉落、清除 13 张实体表 33 处非法 `apply_bonus (fortune)` 告警并补齐 22 张实体表 `looting_enchant`；修复 `spider_egg` 区间倒置、`earth_hoe` 绝版、`spell_domain_elemental` 与 10 个缺失代码标签，并为 6 个可选联动配方（`botanypots`/`cloudstorage`）补齐 `forge:mod_loaded` 条件。
+
+### 客户端渲染、GeckoLib、HUD 与顶层内置资源包
+- **渲染与 GeckoLib 性能优化**：缓存 `DwarfRenderer`（8 处）、`GoblinWarriorRenderer`（5 处）、`StarWormSegmentRenderer`（2 处）与 `UnboundSoulRenderer`（1 处）合计 16 处每帧 `bakeLayer` 重建；修复 `EntityAnimationFactory` 服务端同 tick 吞动画、`ItemAnimationFactory` 每 tick 4 次无条件深拷贝、`DwarvenHandcannonItemRenderer` 裸强转 `PlayerRenderer` 与手臂姿态污染、4 个 `GeoEntityModel` 空指针防护与 44 处渲染器纹理每帧分配。
+- **HUD、GUI 与 TOP 覆盖资源包**：阻止 `ManaOverlay` 污染全局 `ItemStack.EMPTY` 单例与无条件泄漏 GL 状态，修复 `EtherbarProgress` 除零与负宽绘制；缓存 `MobPlacerGUIScreen` 预览实体避免每帧实例化 16 种生物；清理全部 13 个 GUI 静态 `guistate` 内存泄漏；内置 `Pack.Position.TOP` 常驻客户端覆盖资源包，修复全部 13 处模型与方块状态报错（含 `arcane_flower_seeds#stage=3`、`elemental_armor_*`、`giantchain`、`void_maw`、`big_weapon`、`shimmer_1/2`）、修正 `dwarf_trade_cook.txt` 拼写错误及补齐缺失语言键。
+
+源码仓库：https://github.com/hp3081925122/iter-rpg-bug-fixes

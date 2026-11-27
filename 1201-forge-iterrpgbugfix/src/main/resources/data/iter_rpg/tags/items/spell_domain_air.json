@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "iter_rpg:spell_gust",
+    "iter_rpg:spell_zap",
+    "iter_rpg:spell_windstrike",
+    "iter_rpg:spell_leap"
+  ]
+}

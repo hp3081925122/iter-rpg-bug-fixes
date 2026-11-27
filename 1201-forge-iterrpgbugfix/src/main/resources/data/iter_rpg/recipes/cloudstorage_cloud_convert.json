@@ -1,0 +1,19 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "cloudstorage"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "iter_rpg:cloud_block"
+    }
+  ],
+  "result": {
+    "item": "cloudstorage:cloud",
+    "count": 1
+  }
+}

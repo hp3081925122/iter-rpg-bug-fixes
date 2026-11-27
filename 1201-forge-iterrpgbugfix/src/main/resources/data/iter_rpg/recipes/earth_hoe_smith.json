@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "iter_rpg:ametrine_upgrade"
+  },
+  "base": {
+    "item": "iter_rpg:ametrine_hoe"
+  },
+  "addition": {
+    "item": "iter_rpg:earth_ingot"
+  },
+  "result": {
+    "item": "iter_rpg:earth_hoe"
+  }
+}

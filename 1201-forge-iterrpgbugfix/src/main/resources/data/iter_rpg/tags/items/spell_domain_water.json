@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "iter_rpg:spell_splashes",
+    "iter_rpg:spell_droplets",
+    "iter_rpg:spell_frost_spike"
+  ]
+}

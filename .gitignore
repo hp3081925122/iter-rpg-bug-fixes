@@ -1,0 +1,25 @@
+# Gradle / Build / IDE / Run outputs
+.gradle/
+build/
+run/
+run-gametest/
+run-client/
+out/
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Local jars / libs
+libs/
+*.jar
+!**/gradle-wrapper.jar
+
+# OS junk
+.DS_Store
+Thumbs.db

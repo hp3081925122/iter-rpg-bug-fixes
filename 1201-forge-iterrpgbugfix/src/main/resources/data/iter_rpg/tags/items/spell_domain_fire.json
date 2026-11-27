@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "iter_rpg:spell_ignite",
+    "iter_rpg:spell_embers",
+    "iter_rpg:spell_flamebolt"
+  ]
+}

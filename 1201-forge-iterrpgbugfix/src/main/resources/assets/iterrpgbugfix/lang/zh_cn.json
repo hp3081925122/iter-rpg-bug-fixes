@@ -1,0 +1,17 @@
+{
+  "pack.iterrpgbugfix.client_overrides": "Iter RPG 缺陷修复内置客户端资源覆写",
+  "iterrpgbugfix.title": "Iter RPG 缺陷修复",
+  "iterrpgbugfix.config.core_and_stability": "核心与稳定性修复",
+  "iterrpgbugfix.config.world_blocks_and_entities": "世界、方块与实体修复",
+  "iterrpgbugfix.config.gameplay_and_polish": "玩法机制与细节修复",
+  "iterrpgbugfix.config.client": "客户端渲染与界面优化",
+  "iterrpgbugfix.container.arcanist_table": "奥术师工作台",
+  "iterrpgbugfix.container.elemental_controller": "元素控制器",
+  "iterrpgbugfix.container.gnawer": "噬魔台",
+  "iterrpgbugfix.container.grim_locker": "暗岩储物柜",
+  "iterrpgbugfix.container.nether_chest": "下界箱",
+  "iterrpgbugfix.container.offering_altar": "献祭祭坛",
+  "iterrpgbugfix.container.void_maw": "虚空之口",
+  "iterrpgbugfix.container.trading_screen": "矮人交易",
+  "iterrpgbugfix.message.damage_test": "伤害：%s"
+}
