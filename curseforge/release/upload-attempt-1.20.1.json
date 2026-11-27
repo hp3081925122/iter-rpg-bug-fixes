@@ -1,0 +1,33 @@
+{
+  "startedUtc": "2026-11-27T16:39:52.961649+00:00",
+  "sha256": "885a5824a3ebfe52a1e3f998d4e1f01d30a3a24d008cc2d63d3a93c9142b6ebe",
+  "metadata": {
+    "changelog": "## 1.0.0\n\nInitial release of **Iter RPG Bug Fixes** for **Iter RPG** (`0.7.9a` / `mods.toml 0.7.9`), built from a 100% class-by-class audit of all **1,465** classes, **835** datapack JSONs, **85** structure NBTs, and **960** client assets plus four-platform community feedback verification.\n\n- **Dedicated Server Stability, WorkQueue & Networking**:\n  - Isolated client-only `Minecraft` / `Checkbox` / Curios / GeckoLib renderer references across `IterRpgModCuriosRenderers`, `ClientListener`, `ItemAnimationFactory`, `ElementalControllerGuiMenu`, 4 portable container `ItemTossEvent` handlers, `IterRpgModVariables`, and 44 procedures (`checkGamemode`, `displayItemActivation`).\n  - Hardened `IterRpgMod.workQueue`, parallel startup registrations (`ComposterBlock`, `GameRules`, `CuriosRendererRegistry`, network IDs), `PlayerVariables` / `MapVariables` sync storms (120-220+ packets/sec), 32 missing advancement null checks, and `RecallCast` broken `WIN_GAME` cross-dimension transfers.\n- **Anti-Dupe, Containers & Portable Bags**:\n  - Moved Dwarf Trading and Coin Pouch deductions to atomic server-side transactions (fixes client-only `onTake` duping and `quickMoveStack` 0-coin stealing), locked down `MobPlacerGUIButtonMessage` with OP/Creative/menu/item validation, fixed `NetherBundle` NBT duping/wiping & full-chest lag spikes & block-targeting `useOn`, and hardened all 4 portable bags (`readShareTag` NPE, server `ItemTossEvent`, slot lock, anti-nesting) and all 13 container `stillValid` checks.\n- **Blocks, Map Colors, Modular Tools & Worldgen**:\n  - Assigned `MapColor`s to all 112 missing visible blocks, removed 85 hardcoded `canHarvestBlock` checks + `SacredLogStripe` `AxeItem` hardcode, added missing `mineable/*` & `needs_*_tool` tags, fixed 12 `sendBlockUpdated(..., 3)` chunk-remesh storm blocks, hardened all 23 BlockEntities, and repaired `StructureFeature`, `GoblinDungeonSpawn`, `GenericDungeonSpawn`, `ArthropodCatacombsGen`, and `OneperworldDungeonsPlace`.\n- **Entities, Combat, Rings, Stats, Enchantments & Datapacks**:\n  - Normalized all 77 entity tracking ranges and 27 `MobCategory` mismatches, fixed `FireballProjectile` discarding its owner in water, `Pebblehead`/`Ghost` blocking `/kill`, 3 charge-goal NPEs, 38 unguarded `EntityType#spawn()` NPEs, all 29 projectiles, `StarWorm` 10x drops/scans, and 6 `forge:any` biome modifiers.\n  - Fixed `AmetrineArmorTrigger` & `MagmanumArmorVile` `StackOverflowError` loops, `SolsticeFail` cancelling modded `CustomModelData: 1` attacks, non-player Curios ring crashes & relog/respawn modifier evaporation, `StatCalculate` DEX/STR multiplier mixup & 25-level caps, `Rigour` integer-division bug, broken elemental sword/vines/water-armor/controller effects, `Starlessness` NPE, `Windswirl`/`ZapHoming` `NaN` velocities, `WarpedGoo` surface bug, and 6 custom enchantments missing `canEnchant(ItemStack)`.\n  - Fixed all 10 Curios tags (`\"replace\": \"false\"` + `minecraft:air`), `insatiable` 0-loot error, 33 invalid `apply_bonus` entity loot functions, 22 entity tables missing `looting_enchant`, `earth_hoe` recipe, `spell_domain_elemental` & 10 missing tags, and 6 optional `botanypots`/`cloudstorage` recipes.\n- **Client Rendering, GeckoLib, HUD & Built-in TOP Resource Pack**:\n  - Cached 16 per-frame `bakeLayer` allocations across 4 renderers, fixed `EntityAnimationFactory` / `ItemAnimationFactory` / `DwarvenHandcannonItemRenderer` / 4 `GeoEntityModel`s / 44 texture allocations, fixed `ManaOverlay` global `ItemStack.EMPTY` pollution & GL leaks, cached `MobPlacerGUIScreen` previews, cleaned 13 static `guistate` leaks, and bundled a `Pack.Position.TOP` override resource pack fixing all 13 broken/missing models & blockstates (`arcane_flower_seeds#stage=3`, `elemental_armor_*`, etc.), `dwarf_trade_cook.txt`, and language keys.\n\n---\n\n## 版本 1.0.0\n\n**Iter RPG Bug Fixes（Iter RPG 漏洞修复）** 面向 **Iter RPG**（`0.7.9a` / `mods.toml 0.7.9`）的首个正式发布版本，基于对原模组全部 **1,465** 个顶层类、**835** 份数据包 JSON、**85** 个结构 NBT、**960** 份客户端资产的 100% 深度审计及四平台社区反馈逐条核实构建。\n\n- **物理专服稳定性、延迟队列与网络变量**：\n  - 彻底隔离 `IterRpgModCuriosRenderers`、`ClientListener`、`ItemAnimationFactory`、`ElementalControllerGuiMenu`、4 组便携背包 `ItemTossEvent`、`IterRpgModVariables` 及 44 个过程类对客户端类的直接引用，消除物理专服 `NoClassDefFoundError` 崩服。\n  - 加固 `IterRpgMod.workQueue`、启动并发注册、每秒 120~220+ 包的 `PlayerVariables`/`MapVariables` 同步风暴、32 处进度空指针与 `RecallCast` 错发 `WIN_GAME` 跨维传送缺陷。\n- **防刷物、容器与便携背包安全**：\n  - 将矮人交易与钱币袋扣费迁回服务端原子事务（堵死客户端屏蔽发包 0 成本刷物与 0 硬币 Shift 搬空商店），为 `MobPlacerGUIButtonMessage` 补齐 OP/创造/菜单/物品鉴权，修复下界包裹吞 NBT/复制/箱满卡服/对普通方块打不开背包的问题，加固全部 4 组便携背包与全部 13 个容器 `stillValid`。\n- **方块、地图色、模块化工具与世界生成**：\n  - 补齐 112 个方块 `MapColor`，移除 85 个硬编码 `canHarvestBlock` 与 `SacredLogStripe` `AxeItem` 硬编码并补齐标准挖掘标签，治理 12 个 `sendBlockUpdated(..., 3)` 区块重编译风暴方块，加固全部 23 个方块实体，并修复 `StructureFeature` 及 4 大占位地牢生成器。\n- **生物实体、战斗、戒指、属性、附魔与数据包**：\n  - 收敛全 77 实体追踪半径并修正 27 处 `MobCategory` 错配，修复火球进水删发射者、`Pebblehead`/幽灵阻断 `/kill`、3 处冲锋 Goal NPE、38 处 `EntityType#spawn()` 块外 NPE、全 29 投射物、星虫 10 倍掉落与 6 个 `forge:any` 刷怪群系修改器。\n  - 修复紫黄晶甲与岩浆套递归爆栈、`SolsticeFail` 全局误拦攻击、非玩家 Curios 戒指崩服与重登失效、四维敏捷错乘与 25 级上限、`Rigour` 整除失效、元素剑/藤蔓/水甲/控制器失效、`Starlessness` NPE、旋风/闪电除零 `NaN`、`WarpedGoo` 传送失败与卡服，以及 6 个自定义附魔漏覆写 `canEnchant`。\n  - 修复全部 10 个 Curios 标签非法 `\"replace\": \"false\"` 与 `\"minecraft:air\"`、`insatiable` Boss 零掉落、13 张实体表 33 处非法 `apply_bonus` 告警、22 张实体表缺 `looting_enchant`、`earth_hoe` 绝版、`spell_domain_elemental` 与 10 个缺失标签，以及 6 个可选 `botanypots`/`cloudstorage` 联动配方。\n- **客户端渲染、GeckoLib、HUD 与顶层内置覆盖资源包**：\n  - 缓存 4 个渲染器 16 处每帧 `bakeLayer`，全面修复 GeckoLib 动画工厂/手炮渲染器/4 模型与 44 处纹理分配，修复魔力条污染全局 `ItemStack.EMPTY` 与 GL 状态泄漏，缓存 `MobPlacer` 预览实体，清理全部 13 个 GUI 静态 `guistate` 泄漏；内置 `Pack.Position.TOP` 覆盖包清零全部 13 处模型/方块状态告警（含 `arcane_flower_seeds#stage=3`、`elemental_armor_*` 等）、修正 `dwarf_trade_cook.txt` 并补齐缺失语言键。",
+    "changelogType": "markdown",
+    "displayName": "1.20.1-Forge-Iter RPG Bug Fixes-1.0.0",
+    "gameVersions": [
+      9990,
+      7498,
+      8326,
+      9638,
+      9639
+    ],
+    "releaseType": "release",
+    "relations": {
+      "projects": [
+        {
+          "slug": "iter-rpg",
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "curios",
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "geckolib",
+          "type": "requiredDependency"
+        }
+      ]
+    }
+  }
+}
