@@ -1,0 +1,38 @@
+{
+  "files": [
+    {
+      "minecraft": "1.20.1",
+      "artifact": "E:\\模组\\发cf的模组\\AAA-MCR bug 修复\\IterRPGbug修复\\1201-forge-iterrpgbugfix\\build\\libs\\iterrpgbugfix-1.20.1-forge-1.0.3.jar",
+      "sha256": "22e972c5601a3f641952810ec2ba07e9d3b91f03e7503c9173dab27a801a6e6a",
+      "metadata": {
+        "changelog": "## 1.0.3\n\n- **Elemental Rune Crafting Remainder Enchantment & NBT Preservation (MCR-66)**:\n  - Fixed all 5 elemental runes (AirRuneItem, EarthRuneItem, FireRuneItem, VoidRuneItem, and WaterRuneItem) returning a blank \new ItemStack(this) from getCraftingRemainingItem and wiping custom names, enchantments, and NBT tags whenever used in crafting recipes.\n  - Preserves all NBT, custom names, and enchantments via ItemStack#copy() (returning a clean single-item copy without modifying the source stack).\n\n---\n\n## 版本 1.0.3\n\n- **元素符文合成留存附魔与 NBT 保留修复（MCR-66）**：\n  - 修复全部 5 枚元素符文（风、地、火、虚空、水元素符文）在参与合成时从 getCraftingRemainingItem 返回白板 \new ItemStack(this) 导致自定义命名、附魔与 NBT 全部被清空的问题。\n  - 改为通过 ItemStack#copy() 返回保留全部附魔、命名与 NBT 的单件独立副本，且不影响其余正常容器/空戒托返还物品。",
+        "changelogType": "markdown",
+        "displayName": "1.20.1-Forge-Iter RPG Bug Fixes-1.0.3",
+        "gameVersions": [
+          9990,
+          7498,
+          8326,
+          9638,
+          9639
+        ],
+        "releaseType": "release",
+        "relations": {
+          "projects": [
+            {
+              "slug": "iter-rpg",
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "curios",
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "geckolib",
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

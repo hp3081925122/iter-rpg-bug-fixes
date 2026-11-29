@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -46,6 +47,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -934,6 +937,55 @@ public final class IterBugFixGameTests {
             }
             helper.setBlock(relPos, Blocks.AIR);
         }
+
+        helper.succeed();
+    }
+
+    /**
+     * 11. 校验 MCR-66 修复：全部 5 枚元素符文在 getCraftingRemainingItem 中必须返回保留全部附魔、
+     *     铁砧自定义命名与自定义 NBT 的单件独立副本，且不误伤其他容器返还类物品（如血瓶返还玻璃瓶）。
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void verifyElementalRunesCraftingRemainderMcr66(GameTestHelper helper) {
+        List<RegistryObject<Item>> runes = List.of(
+                IterRpgModItems.AIR_RUNE,
+                IterRpgModItems.EARTH_RUNE,
+                IterRpgModItems.FIRE_RUNE,
+                IterRpgModItems.VOID_RUNE,
+                IterRpgModItems.WATER_RUNE
+        );
+        helper.assertTrue(runes.size() == 5, "元素符文数量应为 5 枚");
+
+        for (RegistryObject<Item> runeObj : runes) {
+            Item rune = runeObj.get();
+            String id = runeObj.getId().toString();
+            ItemStack stack = new ItemStack(rune, 2);
+            stack.enchant(Enchantments.UNBREAKING, 3);
+            stack.setHoverName(Component.literal("定制符文_" + id));
+            stack.getOrCreateTag().putString("Mcr66Key", "rune_preserved");
+            stack.getOrCreateTag().putDouble("lure", 7.0);
+
+            ItemStack rem = stack.getCraftingRemainingItem();
+            helper.assertTrue(!rem.isEmpty() && rem != stack, "MCR-66: " + id + " 应返回非空独立副本");
+            helper.assertTrue(rem.is(rune) && rem.getCount() == 1,
+                    "MCR-66: " + id + " 返还件数必须严格为 1，实际=" + rem.getCount());
+            helper.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, rem) == 3,
+                    "MCR-66: " + id + " 合成后丢失了附魔");
+            helper.assertTrue(rem.hasCustomHoverName() && rem.getHoverName().getString().equals("定制符文_" + id),
+                    "MCR-66: " + id + " 合成后丢失了自定义命名");
+            helper.assertTrue(rem.hasTag()
+                            && "rune_preserved".equals(rem.getTag().getString("Mcr66Key"))
+                            && rem.getTag().getDouble("lure") == 7.0,
+                    "MCR-66: " + id + " 合成后丢失了自定义 NBT");
+            helper.assertTrue(stack.getCount() == 2,
+                    "MCR-66: " + id + " 获取合成保留副本不应篡改原栈堆叠数量");
+        }
+
+        // 确认非自身返还类（如血瓶返还空玻璃瓶）保持原行为未受误伤
+        ItemStack bloodBottle = new ItemStack(IterRpgModItems.BLOOD_BOTTLE.get());
+        ItemStack bottleRem = bloodBottle.getCraftingRemainingItem();
+        helper.assertTrue(bottleRem.is(Items.GLASS_BOTTLE),
+                "血瓶的合成返还物品仍应为原版空玻璃瓶，实际=" + bottleRem);
 
         helper.succeed();
     }

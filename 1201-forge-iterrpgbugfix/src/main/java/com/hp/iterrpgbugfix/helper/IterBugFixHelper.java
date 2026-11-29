@@ -294,4 +294,33 @@ public final class IterBugFixHelper {
         }
         return true;
     }
+
+    // ==================== MCR-66 合成保留物品保留附魔/命名/NBT ====================
+
+    /**
+     * 修复合成保留物品构造白板 new ItemStack(this) 导致附魔、自定义命名与 NBT 全部清空的缺陷（MCR-66）。
+     * 返回保留全部附魔、自定义命名与 NBT 的单件副本；当 consumeDurability 为 true 且非 Unbreakable 时增加 1 点损耗，
+     * 损耗达到或超过最大耐久时返回空栈。
+     */
+    public static ItemStack preserveCraftingRemainingItem(ItemStack itemstack, boolean consumeDurability) {
+        if (itemstack == null || itemstack.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack copy = itemstack.copy();
+        copy.setCount(1);
+        if (consumeDurability) {
+            boolean unbreakable = copy.hasTag() && copy.getTag() != null && copy.getTag().getBoolean("Unbreakable");
+            if (!unbreakable) {
+                int maxDamage = copy.getMaxDamage();
+                if (maxDamage > 0) {
+                    int nextDamage = copy.getDamageValue() + 1;
+                    if (nextDamage >= maxDamage) {
+                        return ItemStack.EMPTY;
+                    }
+                    copy.setDamageValue(nextDamage);
+                }
+            }
+        }
+        return copy;
+    }
 }

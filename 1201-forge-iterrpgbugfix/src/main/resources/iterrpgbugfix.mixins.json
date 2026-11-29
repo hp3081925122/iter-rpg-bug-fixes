@@ -311,6 +311,7 @@
     "gameplay.ElementalArmorPassiveOnHitProcedureMixin",
     "gameplay.ElementalArmorTickProcedureMixin",
     "gameplay.ElementalAttackProcedureMixin",
+    "gameplay.ElementalRuneCraftingRemainderMixin",
     "gameplay.ElementalSetRepairProcedureMixin",
     "gameplay.ElementalToolMendProcedureMixin",
     "gameplay.EndArmorSetBonusProcedureMixin",

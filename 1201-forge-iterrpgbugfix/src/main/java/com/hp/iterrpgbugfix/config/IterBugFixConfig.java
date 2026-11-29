@@ -130,7 +130,7 @@ public final class IterBugFixConfig {
 
             builder.push("gameplay_and_polish");
             fixCombatStatsAndProcedures = builder
-                    .comment("修复紫黄晶甲与岩浆套递归爆栈、Solstice 全局误拦攻击、27 枚戒指非玩家崩档与重登失效、四维属性 DEX 错乘与重生丢失、附魔绝版、法术除零与各类战斗逻辑缺陷。")
+                    .comment("修复紫黄晶甲与岩浆套递归爆栈、Solstice 全局误拦攻击、27 枚戒指非玩家崩档与重登失效、四维属性 DEX 错乘与重生丢失、附魔绝版、法术除零、5 枚元素符文合成保留附魔/改名/NBT（MCR-66）与各类战斗逻辑缺陷。")
                     .define("fixCombatStatsAndProcedures", true);
             localizeHardcodedTexts = builder
                     .comment("将硬编码英文容器标题与服务端预翻译消息转换为标准可翻译组件。")
