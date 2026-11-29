@@ -1,6 +1,7 @@
 package com.hp.iterrpgbugfix.helper;
 
 import com.hp.iterrpgbugfix.config.IterBugFixConfig;
+import com.hp.iterrpgbugfix.mixin.block.RandomizableContainerLootAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -531,6 +532,12 @@ public final class IterBlockHelper {
         BlockPos pos = BlockPos.containing(x, y, z);
         BlockEntity be = serverLevel.getBlockEntity(pos);
         if (be == null) {
+            return;
+        }
+        // MCR-63 保护：尚挂载未解包战利品表时不读取槽位，防止 1t 定时 tick 以 null 玩家提前解包
+        if (IterBugFixConfig.isContainerAndPacketFixesEnabled()
+                && be instanceof RandomizableContainerLootAccessor lootAccessor
+                && lootAccessor.iter$getLootTable() != null) {
             return;
         }
         IItemHandler rawHandler = be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);

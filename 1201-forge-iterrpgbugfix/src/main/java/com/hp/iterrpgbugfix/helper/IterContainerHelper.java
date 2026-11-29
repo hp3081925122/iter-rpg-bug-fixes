@@ -53,6 +53,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -1612,6 +1614,40 @@ public final class IterContainerHelper {
             }
             profession++;
             zpos -= 4.0;
+        }
+    }
+
+    // ==================== 方块容器战利品表玩家上下文解包（MCR-63） ====================
+
+    /**
+     * 在服务端容器菜单构造完成后，以当前非旁观者 ServerPlayer 上下文显式解包
+     * RandomizableContainerBlockEntity 的战利品表，防止后续槽位同步触发 unpackLootTable(null)
+     * 导致玩家与幸运上下文丢失。
+     */
+    public static void unpackContainerLootForPlayer(
+            @Nullable Level world,
+            @Nullable BlockEntity boundBlockEntity,
+            int x,
+            int y,
+            int z,
+            @Nullable Player player) {
+        if (!IterBugFixConfig.isContainerAndPacketFixesEnabled()) {
+            return;
+        }
+        if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.isSpectator()) {
+            return;
+        }
+        BlockEntity target = boundBlockEntity;
+        if (target == null && world != null && !world.isClientSide()) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (world.isLoaded(pos)) {
+                target = world.getBlockEntity(pos);
+            }
+        }
+        if (target instanceof RandomizableContainerBlockEntity rcbe
+                && !rcbe.isRemoved()
+                && rcbe.getLevel() != null) {
+            rcbe.unpackLootTable(serverPlayer);
         }
     }
 }

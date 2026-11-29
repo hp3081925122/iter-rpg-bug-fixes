@@ -106,7 +106,7 @@ public final class IterBugFixConfig {
                     .comment("修复物理专用服务端上 Curios 渲染器、元素控制器、符文诱怪、30+ 处 checkGamemode 与客户端直引导致的崩溃。")
                     .define("fixDedicatedServerCrashes", true);
             fixContainersPacketsAndDupes = builder
-                    .comment("修复矮人交易与钱币袋 0 成本无限刷物、下界包裹吞 NBT 与跨维触发、MobPlacer 越权炸服、13 个容器 stillValid、9 个容器 moveItemStackTo 参数误传与便携背包崩溃。")
+                    .comment("修复矮人交易与钱币袋 0 成本无限刷物、下界包裹吞 NBT 与跨维触发、MobPlacer 越权炸服、13 个容器 stillValid、9 个容器 moveItemStackTo 参数误传、5 个方块容器战利品表以玩家上下文解包（MCR-63）与便携背包崩溃。")
                     .define("fixContainersPacketsAndDupes", true);
             builder.pop();
 

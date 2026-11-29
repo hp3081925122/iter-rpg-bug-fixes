@@ -1,0 +1,38 @@
+{
+  "files": [
+    {
+      "minecraft": "1.20.1",
+      "artifact": "E:\\模组\\发cf的模组\\AAA-MCR bug 修复\\IterRPGbug修复\\1201-forge-iterrpgbugfix\\build\\libs\\iterrpgbugfix-1.20.1-forge-1.0.2.jar",
+      "sha256": "5dff0c1cb1dbedc9fee3e1912e72a59860c1f827e831f5796fc12784a654f007",
+      "metadata": {
+        "changelog": "## 1.0.2\n\n- **Structure Container Player/Luck Loot Unpacking Fix (MCR-63)**:\n  - Fixed all 5 block-bound container menus (`ArcanistTableGuiMenu`, `GnawerGuiMenu`, `GrimLockerGuiMenu`, `NetherChestGuiMenu`, `VoidMawGuiMenu`) never calling `RandomizableContainerBlockEntity#unpackLootTable(ServerPlayer)` when opened, ensuring structure containers such as `iter_rpg:grim_locker` (`monolith_middle.nbt`) properly unpack loot tables with the opening player and Luck context.\n  - Prevented `GrimLockerBlock`'s scheduled tick procedure from prematurely unpacking ungenerated loot tables with a `null` player before a player opens the container.\n\n---\n\n## 版本 1.0.2\n\n- **结构容器玩家/幸运上下文战利品解包修复（MCR-63）**：\n  - 修复全部 5 个方块绑定容器菜单（`ArcanistTableGuiMenu`、`GnawerGuiMenu`、`GrimLockerGuiMenu`、`NetherChestGuiMenu`、`VoidMawGuiMenu`）在玩家打开时未以 `ServerPlayer` 上下文调用 `RandomizableContainerBlockEntity#unpackLootTable(serverPlayer)` 的模板缺陷，确保 `monolith_middle.nbt` 中的 `iter_rpg:grim_locker` 等结构容器按玩家与幸运值正确解包战利品表。\n  - 同步阻止 `GrimLockerBlock` 定时 tick 过程在玩家开箱前提前以 `null` 玩家偷跑解包未开启的结构战利品表。",
+        "changelogType": "markdown",
+        "displayName": "1.20.1-Forge-Iter RPG Bug Fixes-1.0.2",
+        "gameVersions": [
+          9990,
+          7498,
+          8326,
+          9638,
+          9639
+        ],
+        "releaseType": "release",
+        "relations": {
+          "projects": [
+            {
+              "slug": "iter-rpg",
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "curios",
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "geckolib",
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

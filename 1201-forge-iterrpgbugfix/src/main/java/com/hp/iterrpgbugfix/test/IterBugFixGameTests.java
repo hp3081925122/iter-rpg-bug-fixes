@@ -6,14 +6,23 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import com.hp.iterrpgbugfix.IterRpgBugFixMod;
+import com.hp.iterrpgbugfix.mixin.block.RandomizableContainerLootAccessor;
+import com.mojang.authlib.GameProfile;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -56,6 +65,8 @@ import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.registries.tags.ITag;
 import net.minecraftforge.registries.tags.ITagManager;
 import net.thirdlife.iterrpg.IterRpgMod;
+import net.thirdlife.iterrpg.block.entity.GrimLockerBlockEntity;
+import net.thirdlife.iterrpg.block.entity.NetherChestBlockEntity;
 import net.thirdlife.iterrpg.entity.FireballProjectileProjectileEntity;
 import net.thirdlife.iterrpg.entity.PebbleheadEntity;
 import net.thirdlife.iterrpg.init.IterRpgModBlockEntities;
@@ -64,6 +75,7 @@ import net.thirdlife.iterrpg.init.IterRpgModEnchantments;
 import net.thirdlife.iterrpg.init.IterRpgModEntities;
 import net.thirdlife.iterrpg.init.IterRpgModItems;
 import net.thirdlife.iterrpg.procedures.GetBulletDamageBonusProcedure;
+import net.thirdlife.iterrpg.procedures.GrimLockerTickProcedure;
 import net.thirdlife.iterrpg.procedures.RingCalculateProcedure;
 import net.thirdlife.iterrpg.procedures.StarlessnessStrikeProcedure;
 import net.thirdlife.iterrpg.procedures.StatCalculateProcedure;
@@ -86,6 +98,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
@@ -821,6 +834,105 @@ public final class IterBugFixGameTests {
                 helper.fail("反射调用 " + menuName + "#moveItemStackTo 失败：" + e.getMessage());
                 return;
             }
+        }
+
+        helper.succeed();
+    }
+
+    /**
+     * 10. 校验 MCR-63 修复：GrimLockerGuiMenu 与方块容器菜单在服务端以非旁观者 ServerPlayer 构造时
+     *     立即以玩家上下文解包 RandomizableContainerBlockEntity 战利品表；
+     *     同时验证 GrimLockerTickProcedure 不会在玩家打开前以 null 玩家偷跑解包，且旁观者玩家不触发解包。
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void verifyGrimLockerAndBlockContainerLootUnpack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos relPos = new BlockPos(0, 1, 0);
+        BlockPos absPos = helper.absolutePos(relPos);
+        ResourceLocation testLootTable = new ResourceLocation("iter_rpg", "gameplay/spell_roll");
+
+        EmbeddedChannel embeddedChannel = null;
+        try {
+            // 10.1 放置 grim_locker 并挂载测试战利品表
+            helper.setBlock(relPos, IterRpgModBlocks.GRIM_LOCKER.get());
+            BlockEntity rawBe = level.getBlockEntity(absPos);
+            helper.assertTrue(rawBe instanceof GrimLockerBlockEntity,
+                    "放置 iter_rpg:grim_locker 后未获取到 GrimLockerBlockEntity");
+            GrimLockerBlockEntity grimBe = (GrimLockerBlockEntity) rawBe;
+            grimBe.setLootTable(testLootTable, 12345L);
+
+            RandomizableContainerLootAccessor grimAccessor = (RandomizableContainerLootAccessor) grimBe;
+            helper.assertTrue(grimAccessor.iter$getLootTable() != null && grimBe.isEmpty(),
+                    "挂载测试战利品表后在打开前应保持未解包且槽位为空");
+
+            // 10.2 验证 GrimLockerTickProcedure 不会在打开前以 null 玩家偷跑解包
+            GrimLockerTickProcedure.execute(level, absPos.getX(), absPos.getY(), absPos.getZ());
+            helper.assertTrue(grimAccessor.iter$getLootTable() != null && grimBe.isEmpty(),
+                    "GrimLockerTickProcedure 在玩家打开前偷跑触发了 unpackLootTable(null)！");
+
+            // 10.3 验证旁观者玩家打开菜单不触发战利品表解包
+            ServerPlayer spectatorPlayer = new ServerPlayer(
+                    level.getServer(), level, new GameProfile(UUID.randomUUID(), "test-spectator")) {
+                @Override
+                public boolean isSpectator() {
+                    return true;
+                }
+            };
+            new GrimLockerGuiMenu(0, spectatorPlayer.getInventory(),
+                    new FriendlyByteBuf(Unpooled.buffer()).writeBlockPos(absPos));
+            helper.assertTrue(grimAccessor.iter$getLootTable() != null && grimBe.isEmpty(),
+                    "旁观者模式玩家构造 GrimLockerGuiMenu 时不应提前解包战利品表！");
+
+            // 10.4 用带连接的模拟 ServerPlayer 构造 GrimLockerGuiMenu，断言立即以玩家上下文解包非空
+            Connection mockConnection = new Connection(PacketFlow.SERVERBOUND);
+            embeddedChannel = new EmbeddedChannel(mockConnection);
+            ServerPlayer mockServerPlayer = new ServerPlayer(
+                    level.getServer(), level, new GameProfile(UUID.randomUUID(), "test-mcr63-player")) {
+                @Override
+                public boolean isSpectator() {
+                    return false;
+                }
+            };
+            mockServerPlayer.connection = new ServerGamePacketListenerImpl(
+                    level.getServer(), mockConnection, mockServerPlayer);
+
+            new GrimLockerGuiMenu(0, mockServerPlayer.getInventory(),
+                    new FriendlyByteBuf(Unpooled.buffer()).writeBlockPos(absPos));
+            helper.assertTrue(grimAccessor.iter$getLootTable() == null,
+                    "GrimLockerGuiMenu 构造完成后仍未解包战利品表（MCR-63 未生效）！");
+            helper.assertTrue(!grimBe.isEmpty(),
+                    "GrimLockerGuiMenu 构造完成后 GrimLockerBlockEntity 战利品槽位仍为空！");
+
+            int grimItemTotal = 0;
+            for (int i = 0; i < grimBe.getContainerSize(); i++) {
+                ItemStack stack = grimBe.getItem(i);
+                if (!stack.isEmpty()) {
+                    grimItemTotal += stack.getCount();
+                }
+            }
+            helper.assertTrue(grimItemTotal > 0,
+                    "GrimLockerBlockEntity 解包后实际物品总数必须大于 0，实际为 " + grimItemTotal);
+
+            // 10.5 同步验证 NetherChestGuiMenu 同样在构造尾部以 ServerPlayer 上下文完成战利品解包
+            helper.setBlock(relPos, IterRpgModBlocks.NETHER_CHEST.get());
+            BlockEntity rawNetherBe = level.getBlockEntity(absPos);
+            helper.assertTrue(rawNetherBe instanceof NetherChestBlockEntity,
+                    "放置 iter_rpg:nether_chest 后未获取到 NetherChestBlockEntity");
+            NetherChestBlockEntity netherBe = (NetherChestBlockEntity) rawNetherBe;
+            netherBe.setLootTable(testLootTable, 54321L);
+            RandomizableContainerLootAccessor netherAccessor = (RandomizableContainerLootAccessor) netherBe;
+            helper.assertTrue(netherAccessor.iter$getLootTable() != null && netherBe.isEmpty(),
+                    "NetherChestBlockEntity 挂载测试战利品表后在打开前应保持未解包");
+
+            new NetherChestGuiMenu(0, mockServerPlayer.getInventory(),
+                    new FriendlyByteBuf(Unpooled.buffer()).writeBlockPos(absPos));
+            helper.assertTrue(netherAccessor.iter$getLootTable() == null && !netherBe.isEmpty(),
+                    "NetherChestGuiMenu 构造完成后未完成战利品表解包或容器为空！");
+        } finally {
+            if (embeddedChannel != null) {
+                embeddedChannel.finishAndReleaseAll();
+            }
+            helper.setBlock(relPos, Blocks.AIR);
         }
 
         helper.succeed();
