@@ -1,0 +1,33 @@
+{
+  "startedUtc": "2026-11-29T06:11:40.579990+00:00",
+  "sha256": "a43f64d1e246d147743970397d35366d5a3b3cf61214de1db88f901f1a8bbc6d",
+  "metadata": {
+    "changelog": "## 1.0.1\n\n- **Container Shift-Click Merge Validation Fix for All 9 Menus (MCR-61)**:\n  - Fixed `ArcanistTableGuiMenu`, `CoinPouchGuiMenu`, `GnawerGuiMenu`, `GrimLockerGuiMenu`, `NetherBundleGuiMenu`, `NetherChestGuiMenu`, `SpellbookGuiMenu`, `TradingScreenMenu`, and `VoidMawGuiMenu` passing the target slot's existing stack instead of the incoming stack to `Slot#mayPlace` during `moveItemStackTo` stack merging.\n\n---\n\n## 版本 1.0.1\n\n- **全 9 个容器菜单 Shift 堆叠合并槽位校验修复（MCR-61）**：\n  - 修复 `ArcanistTableGuiMenu`、`CoinPouchGuiMenu`、`GnawerGuiMenu`、`GrimLockerGuiMenu`、`NetherBundleGuiMenu`、`NetherChestGuiMenu`、`SpellbookGuiMenu`、`TradingScreenMenu` 与 `VoidMawGuiMenu` 在 `moveItemStackTo` 堆叠合并分支中误将目标槽内已有栈（而非待移入栈）传给 `Slot#mayPlace` 的模板缺陷。",
+    "changelogType": "markdown",
+    "displayName": "1.20.1-Forge-Iter RPG Bug Fixes-1.0.1",
+    "gameVersions": [
+      9990,
+      7498,
+      8326,
+      9638,
+      9639
+    ],
+    "releaseType": "release",
+    "relations": {
+      "projects": [
+        {
+          "slug": "iter-rpg",
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "curios",
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "geckolib",
+          "type": "requiredDependency"
+        }
+      ]
+    }
+  }
+}

@@ -19,6 +19,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -26,8 +27,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -64,6 +68,15 @@ import net.thirdlife.iterrpg.procedures.RingCalculateProcedure;
 import net.thirdlife.iterrpg.procedures.StarlessnessStrikeProcedure;
 import net.thirdlife.iterrpg.procedures.StatCalculateProcedure;
 import net.thirdlife.iterrpg.procedures.WandReturnManaProcedure;
+import net.thirdlife.iterrpg.world.inventory.ArcanistTableGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.CoinPouchGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.GnawerGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.GrimLockerGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.NetherBundleGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.NetherChestGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.SpellbookGuiMenu;
+import net.thirdlife.iterrpg.world.inventory.TradingScreenMenu;
+import net.thirdlife.iterrpg.world.inventory.VoidMawGuiMenu;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import java.io.InputStreamReader;
@@ -74,6 +87,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 /**
  * Iter RPG Bug Fixes（1.20.1 Forge）服务端综合自动化 GameTest 验收套件。
@@ -708,6 +722,131 @@ public final class IterBugFixGameTests {
                 "Automatic 附魔不应允许附魔至普通铁剑");
 
         helper.succeed();
+    }
+
+    /**
+     * 9. 校验 MCR-61 修复：全部 9 个覆写 moveItemStackTo 的容器菜单在堆叠合并分支中
+     *    必须将待移入栈 incomingStack（而非槽内现有栈或空槽 ItemStack.EMPTY）传入 Slot#mayPlace。
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void verifyMenuMoveItemStackToMayPlaceFix(GameTestHelper helper) {
+        Player mockPlayer = helper.makeMockSurvivalPlayer();
+        Inventory inv = mockPlayer.getInventory();
+
+        List<AbstractContainerMenu> menus = List.of(
+                new ArcanistTableGuiMenu(0, inv, null),
+                new CoinPouchGuiMenu(0, inv, null),
+                new GnawerGuiMenu(0, inv, null),
+                new GrimLockerGuiMenu(0, inv, null),
+                new NetherBundleGuiMenu(0, inv, null),
+                new NetherChestGuiMenu(0, inv, null),
+                new SpellbookGuiMenu(0, inv, null),
+                new TradingScreenMenu(0, inv, null),
+                new VoidMawGuiMenu(0, inv, null)
+        );
+        helper.assertTrue(menus.size() == 9, "期望覆写 moveItemStackTo 的容器菜单数量为 9，实际为 " + menus.size());
+
+        for (AbstractContainerMenu menu : menus) {
+            String menuName = menu.getClass().getSimpleName();
+            Method moveMethod;
+            try {
+                moveMethod = resolveProtectedMethod(
+                        menu.getClass(), "moveItemStackTo", "m_38903_",
+                        ItemStack.class, int.class, int.class, boolean.class
+                );
+            } catch (NoSuchMethodException e) {
+                helper.fail(menuName + " 未找到自身覆写的 moveItemStackTo 方法：" + e.getMessage());
+                return;
+            }
+
+            try {
+                // 场景 A：槽内旧栈允许放入、待移入栈被拒绝时，必须拒绝合并并传递 incomingStack
+                SimpleContainer rejectContainer = new SimpleContainer(1);
+                ItemStack existingA = new ItemStack(Items.APPLE, 1);
+                rejectContainer.setItem(0, existingA);
+                ItemStack incomingA = new ItemStack(Items.APPLE, 2);
+                Mcr61ProbeSlot probeA = new Mcr61ProbeSlot(rejectContainer, 0, stack -> stack != incomingA);
+                menu.slots.set(0, probeA);
+
+                boolean movedA = (boolean) moveMethod.invoke(menu, incomingA, 0, 1, false);
+                helper.assertTrue(!movedA,
+                        menuName + " 合并分支未校验 incomingStack，导致被拒绝的待移入栈被错误合并！");
+                helper.assertTrue(!probeA.observedStacks.isEmpty(),
+                        menuName + " 合并分支未触发 Slot#mayPlace 校验！");
+                for (ItemStack observed : probeA.observedStacks) {
+                    helper.assertTrue(observed == incomingA,
+                            menuName + " 合并分支向 Slot#mayPlace 传入了错误物品栈（非 incomingStack）！");
+                }
+                helper.assertTrue(existingA.getCount() == 1 && incomingA.getCount() == 2,
+                        menuName + " 拒绝合并后槽内或待移入数量被异常修改！");
+
+                // 场景 B：槽内旧栈被拒绝、待移入栈允许放入时，必须成功合并并传递 incomingStack
+                SimpleContainer acceptContainer = new SimpleContainer(1);
+                ItemStack existingB = new ItemStack(Items.APPLE, 1);
+                acceptContainer.setItem(0, existingB);
+                ItemStack incomingB = new ItemStack(Items.APPLE, 2);
+                Mcr61ProbeSlot probeB = new Mcr61ProbeSlot(acceptContainer, 0, stack -> stack == incomingB);
+                menu.slots.set(0, probeB);
+
+                boolean movedB = (boolean) moveMethod.invoke(menu, incomingB, 0, 1, false);
+                helper.assertTrue(movedB,
+                        menuName + " 合并分支未校验 incomingStack，导致允许的待移入栈被错误拒绝！");
+                helper.assertTrue(!probeB.observedStacks.isEmpty(),
+                        menuName + " 允许合并场景未触发 Slot#mayPlace 校验！");
+                for (ItemStack observed : probeB.observedStacks) {
+                    helper.assertTrue(observed == incomingB,
+                            menuName + " 允许合并场景向 Slot#mayPlace 传入了槽内旧栈而非 incomingStack！");
+                }
+                helper.assertTrue(existingB.getCount() == 3 && incomingB.isEmpty(),
+                        menuName + " 合并后数量不正确：existing=" + existingB.getCount() + ", incoming=" + incomingB.getCount());
+
+                // 场景 C：空槽时不得向 Slot#mayPlace 传入 ItemStack.EMPTY
+                SimpleContainer emptyContainer = new SimpleContainer(1);
+                ItemStack incomingC = new ItemStack(Items.APPLE, 2);
+                Mcr61ProbeSlot probeC = new Mcr61ProbeSlot(emptyContainer, 0, stack -> !stack.isEmpty() && stack == incomingC);
+                menu.slots.set(0, probeC);
+
+                boolean movedC = (boolean) moveMethod.invoke(menu, incomingC, 0, 1, false);
+                helper.assertTrue(movedC, menuName + " 空槽放入待移入栈失败！");
+                helper.assertTrue(!probeC.observedStacks.isEmpty(), menuName + " 空槽场景未触发 Slot#mayPlace！");
+                helper.assertTrue(!probeC.sawEmptyStack,
+                        menuName + " 空槽扫描时向 Slot#mayPlace 误传了 ItemStack.EMPTY！");
+                for (ItemStack observed : probeC.observedStacks) {
+                    helper.assertTrue(observed == incomingC,
+                            menuName + " 空槽扫描时向 Slot#mayPlace 传入了非 incomingStack！");
+                }
+                helper.assertTrue(emptyContainer.getItem(0).getCount() == 2 && incomingC.isEmpty(),
+                        menuName + " 空槽放入后数量异常！");
+            } catch (ReflectiveOperationException e) {
+                helper.fail("反射调用 " + menuName + "#moveItemStackTo 失败：" + e.getMessage());
+                return;
+            }
+        }
+
+        helper.succeed();
+    }
+
+    /**
+     * 用于 MCR-61 回归测试的探针槽位，记录每次 mayPlace 收到的精确 ItemStack 参数引用及调用瞬间是否为空栈。
+     */
+    private static final class Mcr61ProbeSlot extends Slot {
+        private final Predicate<ItemStack> predicate;
+        private final List<ItemStack> observedStacks = new ArrayList<>();
+        private boolean sawEmptyStack = false;
+
+        private Mcr61ProbeSlot(SimpleContainer container, int slot, Predicate<ItemStack> predicate) {
+            super(container, slot, 0, 0);
+            this.predicate = predicate;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            this.observedStacks.add(stack);
+            if (stack.isEmpty()) {
+                this.sawEmptyStack = true;
+            }
+            return this.predicate.test(stack);
+        }
     }
 
     /**

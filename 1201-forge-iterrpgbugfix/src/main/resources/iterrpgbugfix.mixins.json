@@ -107,6 +107,7 @@
     "core.IterRpgModVariablesMapMixin",
     "core.IterRpgModVariablesPlayerMixin",
     "core.IterRpgModVariablesSyncMixin",
+    "core.MenuMoveItemStackToFixMixin",
     "core.MobPlacerDungeonCycleProcedureMixin",
     "core.MobPlacerGUIButtonMessageMixin",
     "core.MobPlacerGoblinCycleProcedureMixin",
